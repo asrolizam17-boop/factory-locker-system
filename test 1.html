@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Factory Locker Application Portal (Worker Form)</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-light: #2563eb;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --warn-bg: #fef3c7;
+    --warn-border: #f59e0b;
+    --warn-text: #92400e;
+    --ok-bg: #dcfce7;
+    --ok-text: #166534;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 1rem; }
+  .wrap { max-width: 640px; margin: 0.75rem auto; }
+  .top-banner {
+    background: var(--primary); color: #fff; padding: 1.35rem 1.5rem;
+    border-radius: 14px 14px 0 0; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .top-banner h1 { font-size: 1.25rem; font-weight: 700; }
+  .top-banner p { font-size: 0.86rem; color: #dbeafe; margin-top: 0.25rem; }
+  .card {
+    background: var(--card); padding: 1.5rem; border-radius: 0 0 14px 14px;
+    border: 1px solid #e2e8f0; border-top: none; box-shadow: 0 4px 14px rgba(15,23,42,0.06);
+  }
+  .notice {
+    background: var(--warn-bg); border-left: 4px solid var(--warn-border); color: var(--warn-text);
+    padding: 0.75rem 0.9rem; border-radius: 6px; font-size: 0.84rem; margin-bottom: 1.25rem;
+  }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 0.35rem; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 0.68rem 0.85rem; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 0.95rem; background: #fff; color: var(--text);
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+  }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+  @media (max-width: 520px) { .row-2 { grid-template-columns: 1fr; } }
+  .radio-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  @media (max-width: 520px) { .radio-cards { grid-template-columns: 1fr; } }
+  .radio-card {
+    border: 2px solid #e2e8f0; border-radius: 10px; padding: 0.85rem; cursor: pointer;
+    display: flex; align-items: flex-start; gap: 0.6rem; transition: 0.15s;
+  }
+  .radio-card.selected { border-color: var(--primary-light); background: #eff6ff; }
+  .radio-card input { width: auto; margin-top: 3px; }
+  .btn-submit {
+    width: 100%; padding: 0.85rem; border: none; border-radius: 8px;
+    background: var(--primary-light); color: #fff; font-size: 1rem; font-weight: 700;
+    cursor: pointer; margin-top: 0.4rem;
+  }
+  .btn-submit:hover { background: #1d4ed8; }
+  .btn-submit:disabled { opacity: 0.65; cursor: not-allowed; }
+  .status-box {
+    margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 8px; font-size: 0.9rem; display: none;
+  }
+  .status-box.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1px solid #86efac; }
+  .status-box.warn { display: block; background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fcd34d; }
+  .footer-note {
+    text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 1rem;
+  }
+  .setup-toggle {
+    display: inline-block; margin-top: 0.35rem; color: var(--primary-light);
+    background: none; border: none; font-size: 0.78rem; text-decoration: underline; cursor: pointer;
+  }
+  .setup-panel {
+    display: none
