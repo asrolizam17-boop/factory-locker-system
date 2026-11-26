@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Factory Locker Management System (592 Units)</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-light: #2563eb;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --avail: #10b981;
+    --avail-bg: #d1fae5;
+    --occ: #ef4444;
+    --occ-bg: #fee2e2;
+    --spoil: #f59e0b;
+    --spoil-bg: #fef3c7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5; }
+  header {
+    background: var(--primary); color: #fff; padding: 1rem 1.5rem;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 { font-size: 1.3rem; font-weight: 700; }
+  header p { font-size: 0.85rem; color: #cbd5e1; }
+  .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .btn {
+    padding: 0.5rem 0.95rem; border: none; border-radius: 6px; font-size: 0.85rem;
+    font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 0.35rem;
+  }
+  .btn-primary { background: var(--primary-light); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: var(--avail); color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-danger { background: var(--occ); color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-outline { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+  .btn-outline:hover { background: rgba(255,255,255,0.25); }
+  .btn-secondary { background: #e2e8f0; color: #334155; }
+  .btn-secondary:hover { background: #cbd5e1; }
+
+  .container { max-width: 1400px; margin: 1.25rem auto; padding: 0 1rem; }
+  .sync-bar {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 0.65rem 1rem;
+    border-radius: 8px; margin-bottom: 1rem; font-size: 0.85rem; display: flex;
+    justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+  }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
+  .stat-card {
+    background: var(--card); padding: 1.1rem; border-radius: 10px;
+    border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .stat-card .label { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .stat-card .value { font-size: 1.75rem; font-weight: 800; margin-top: 0.2rem; }
+  .stat-card.avail .value { color: var(--avail); }
+  .stat-card.occ .value { color: var(--occ); }
+  .stat-card.spoil .value { color: var(--spoil); }
+
+  .tabs { display: flex; gap: 0.4rem; border-bottom: 2px solid var(--border); margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 0.7rem 1.1rem; background: none; border: none; font-size: 0.92rem;
+    font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px;
+  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .badge {
+    background: var(--occ); color: #fff; font-size: 0.75rem; padding: 0.1rem 0.5rem;
+    border-radius: 999px; margin-left: 0.35rem;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .toolbar {
+    background: var(--card); padding: 0.9rem; border-radius: 10px; border: 1px solid var(--border);
+    display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;
+  }
+  .toolbar input, .toolbar select {
+    padding: 0.55rem 0.85rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem;
+  }
+  .toolbar input { flex: 1; min-width: 220px; }
+
+  .locker-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0.55rem;
+    background: var(--card); padding: 1.1rem; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .locker-box {
+    border-radius: 8px; padding: 0.55rem; text-align: center; cursor: pointer;
+    border: 1px solid transparent; transition: transform 0.1s, box-shadow 0.1s;
+    display: flex; flex-direction: column; justify-content: center; min-height: 74px;
+  }
+  .locker-box:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.08); }
+  .locker-box.Available { background: var(--avail-bg); border-color: #6ee7b7; color: #065f46; }
+  .locker-box.Occupied { background: var(--occ-bg); border-color: #fca5a5; color: #991b1b; }
+  .locker-box.Spoiled { background: var(--spoil-bg); border-color: #fcd34d; color: #92400e; }
+  .locker-num { font-weight: 800; font-size: 0.98rem; }
+  .locker-holder { font-size: 0.68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; font-weight: 600; }
+  .locker-dept { font-size: 0.63rem; opacity: 0.85; }
+
+  .table-wrap { background: var(--card); border-radius: 10px; border: 1px solid var(--border); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 0.7rem 0.9rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: #f8fafc; font-weight: 700; color: #334155; }
+  tr:hover { background: #f8fafc; }
+  .pill { padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+  .pill-avail { background: var(--avail-bg); color: #065f46; }
+  .pill-occ { background: var(--occ-bg); color: #991b1b; }
+  .pill-spoil { background: var(--spoil-bg); color: #92400e; }
+
+  .form-card {
+    background: var(--card); max-width: 680px; margin: 0 auto; padding: 1.75rem;
+    border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .form-card h2 { margin-bottom: 0.3rem; color: var(--primary); }
+  .form-card p.sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 0.3rem; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 0.62rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.92rem;
+  }
+  .radio-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+  @media (max-width: 560px) { .radio-cards { grid-template-columns: 1fr; } }
+  .radio-card {
+    border: 2px solid var(--border); border-radius: 8px; padding: 0.9rem; cursor: pointer;
+    display: flex; align-items: flex-start; gap: 0.6rem; transition: 0.15s;
+  }
+  .radio-card.selected { border-color: var(--primary-light); background: #eff6ff; }
+  .radio-card input { width: auto; margin-top: 4px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none;
+    align-items: center; justify-content: center; padding: 1rem; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; width: 100%; max-width: 500px; border-radius: 12px;
+    padding: 1.4rem; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.65rem; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.2rem; }
+  .notice { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 0.7rem 0.9rem; font-size: 0.84rem; margin-bottom: 1rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Factory Locker Management System</h1>
+    <p>Master Allocation & Online Application Portal &bull; 592 Lockers</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline" onclick="openCloudModal()">Cloud Sync Setup</button>
+    <button class="btn btn-outline" onclick="syncFromCloud()">Refresh Data</button>
+    <button class="btn btn-outline" onclick="exportCSV()">Export CSV</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="sync-bar" id="sync-status-bar">
+    <span id="sync-status-text">Mode: Local Browser Storage (Click "Cloud Sync Setup" to connect Google Sheets for mobile worker access)</span>
+    <button class="btn btn-primary" style="padding:0.3rem 0.7rem;font-size:0.78rem;" onclick="openCloudModal()">Configure Google Sheets URL</button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">Total Lockers</div>
+      <div class="value" id="stat-total">592</div>
+    </div>
+    <div class="stat-card occ">
+      <div class="label">Occupied Lockers</div>
+      <div class="value" id="stat-occ">0</div>
+    </div>
+    <div class="stat-card avail">
+      <div class="label">Available (Empty)</div>
+      <div class="value" id="stat-avail">0</div>
+    </div>
+    <div class="stat-card spoil">
+      <div class="label">Spoiled / Maintenance</div>
+      <div class="value" id="stat-spoil">0</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('grid', this)">Visual Locker Map (1–592)</button>
+    <button class="tab-btn" onclick="switchTab('list', this)">Occupied & Master Directory</button>
+    <button class="tab-btn" onclick="switchTab('apply', this)">New Locker Request Form</button>
+    <button class="tab-btn" onclick="switchTab('requests', this)">Pending Requests <span class="badge" id="req-count">0</span></button>
+  </div>
+
+  <!-- TAB 1: VISUAL LOCKER MAP -->
+  <div id="tab-grid" class="tab-content active">
+    <div class="toolbar">
+      <input type="text" id="grid-search" placeholder="Search by Locker No, Emp No, Name, or Department..." oninput="renderGrid()">
+      <select id="grid-status" onchange="renderGrid()">
+        <option value="ALL">All Statuses</option>
+        <option value="Available">Available Only (Empty)</option>
+        <option value="Occupied">Occupied Only</option>
+        <option value="Spoiled">Spoiled Only</option>
+      </select>
+      <select id="grid-dept" onchange="renderGrid()">
+        <option value="ALL">All Departments</option>
+      </select>
+    </div>
+    <div class="locker-grid" id="locker-grid"></div>
+  </div>
+
+  <!-- TAB 2: MASTER DIRECTORY TABLE -->
+  <div id="tab-list" class="tab-content">
+    <div class="toolbar">
+      <input type="text" id="table-search" placeholder="Filter directory by Name, Emp No, Locker No, or Department..." oninput="renderTable()">
+      <select id="table-filter" onchange="renderTable()">
+        <option value="Occupied">Occupied Lockers List</option>
+        <option value="Available">Available Lockers List</option>
+        <option value="ALL">All 592 Lockers</option>
+      </select>
+      <button class="btn btn-success" onclick="exportCSV()">Download Masterlist (CSV)</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Locker No</th>
+            <th>Status</th>
+            <th>Emp No</th>
+            <th>Employee Name</th>
+            <th>Department</th>
+            <th>Job Grade</th>
+            <th>Designation</th>
+            <th>Join Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="master-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: NEW LOCKER REQUEST FORM -->
+  <div id="tab-apply" class="tab-content">
+    <div class="form-card">
+      <h2>Locker Application Form</h2>
+      <p class="sub">Submit your request for a factory locker allocation below.</p>
+      <div class="notice">
+        <strong>Important Policy:</strong> Lockers are strictly non-transferable. Employees must keep their assigned locker clean and locked at all times.
+      </div>
+      <form id="request-form" onsubmit="submitRequest(event)">
+        <div class="form-group">
+          <label>Application Type *</label>
+          <div class="radio-cards">
+            <label class="radio-card selected" id="card-new" onclick="selectAppType('New Locker')">
+              <input type="radio" name="appType" value="New Locker" checked>
+              <div>
+                <strong>New Locker</strong>
+                <div style="font-size:0.8rem;color:var(--muted);">Single locker request for new staff or staff without a locker.</div>
+              </div>
+            </label>
+            <label class="radio-card" id="card-multi" onclick="selectAppType('Multiple Locker')">
+              <input type="radio" name="appType" value="Multiple Locker">
+              <div>
+                <strong>Multiple Locker</strong>
+                <div style="font-size:0.8rem;color:var(--muted);">Request for 2 or more lockers (e.g., Technicians / Shift Leaders / Team).</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group" id="multi-qty-group" style="display:none;">
+          <label for="req-qty">Number of Lockers Required *</label>
+          <input type="number" id="req-qty" min="2" max="10" value="2">
+        </div>
+
+        <div class="form-group">
+          <label for="req-empno">Employee Number (Emp No) *</label>
+          <input type="text" id="req-empno" required placeholder="e.g., 104250">
+        </div>
+
+        <div class="form-group">
+          <label for="req-name">Full Name (as per IC / Passport) *</label>
+          <input type="text" id="req-name" required placeholder="e.g., AHMAD BIN ALI">
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;">
+          <div class="form-group">
+            <label for="req-dept">Department *</label>
+            <select id="req-dept" required>
+              <option value="">-- Select Department --</option>
+              <option value="ENG">ENG</option>
+              <option value="FAD">FAD</option>
+              <option value="HR">HR</option>
+              <option value="LOGS">LOGS</option>
+              <option value="MAIN">MAIN</option>
+              <option value="MGMT">MGMT</option>
+              <option value="MU">MU</option>
+              <option value="P4">P4</option>
+              <option value="P4TECH">P4TECH</option>
+              <option value="P5">P5</option>
+              <option value="P5TECH">P5TECH</option>
+              <option value="PPIC">PPIC</option>
+              <option value="PROTECH">PROTECH</option>
+              <option value="PUR">PUR</option>
+              <option value="QA">QA</option>
+              <option value="RMS">RMS</option>
+              <option value="TOOL">TOOL</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="req-grade">Job Grade</label>
+            <input type="text" id="req-grade" placeholder="e.g., G3, S2, FG4">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;">
+          <div class="form-group">
+            <label for="req-desig">Designation *</label>
+            <input type="text" id="req-desig" required placeholder="e.g., OPERATOR / TECHNICIAN">
+          </div>
+          <div class="form-group">
+            <label for="req-join">Date Requested *</label>
+            <input type="date" id="req-join" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="req-remarks">Remarks / Justification (Optional)</label>
+          <textarea id="req-remarks" rows="2" placeholder="State existing locker number if requesting an additional locker, or any notes..."></textarea>
+        </div>
+
+        <button type="submit" id="submit-req-btn" class="btn btn-primary" style="width:100%;justify-content:center;padding:0.75rem;font-size:1rem;">
+          Submit Locker Application
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB 4: ADMIN APPROVAL QUEUE -->
+  <div id="tab-requests" class="tab-content">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Request Type</th>
+            <th>Qty</th>
+            <th>Emp No</th>
+            <th>Applicant Name</th>
+            <th>Dept / Designation</th>
+            <th>Remarks</th>
+            <th>Admin Action</th>
+          </tr>
+        </thead>
+        <tbody id="requests-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDIT / ASSIGN LOCKER -->
+<div class="modal-backdrop" id="locker-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Manage Locker #1</h3>
+      <button class="btn btn-secondary" onclick="closeModal()">&#10005;</button>
+    </div>
+    <form id="modal-form" onsubmit="saveLockerModal(event)">
+      <input type="hidden" id="edit-locker-id">
+      <div class="form-group">
+        <label>Locker Status</label>
+        <select id="edit-status" onchange="toggleModalFields()">
+          <option value="Available">Available (Empty)</option>
+          <option value="Occupied">Occupied (Assigned)</option>
+          <option value="Spoiled">Spoiled / Out of Service</option>
+        </select>
+      </div>
+      <div id="modal-emp-fields">
+        <div class="form-group">
+          <label>Employee No *</label>
+          <input type="text" id="edit-empno">
+        </div>
+        <div class="form-group">
+          <label>Employee Name *</label>
+          <input type="text" id="edit-name">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label>Department</label>
+            <input type="text" id="edit-dept">
+          </div>
+          <div class="form-group">
+            <label>Job Grade</label>
+            <input type="text" id="edit-grade">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label>Designation</label>
+            <input type="text" id="edit-desig">
+          </div>
+          <div class="form-group">
+            <label>Join Date</label>
+            <input type="text" id="edit-join" placeholder="DD/MM/YYYY">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: APPROVE REQUEST -->
+<div class="modal-backdrop" id="approve-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Approve & Assign Locker</h3>
+      <button class="btn btn-secondary" onclick="closeApproveModal()">&#10005;</button>
+    </div>
+    <div id="approve-details" style="margin-bottom:1rem;font-size:0.9rem;background:#f8fafc;padding:0.75rem;border-radius:6px;"></div>
+    <div id="approve-selectors"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeApproveModal()">Cancel</button>
+      <button type="button" class="btn btn-success" onclick="confirmApproval()">Confirm & Allocate</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CLOUD SYNC SETUP -->
+<div class="modal-backdrop" id="cloud-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Google Sheets Cloud Sync Setup</h3>
+      <button class="btn btn-secondary" onclick="closeCloudModal()">&#10005;</button>
+    </div>
+    <p style="font-size:0.86rem;color:var(--muted);margin-bottom:0.85rem;">
+      Paste your Google Apps Script Web App URL below so all workers and admins share real-time locker records and online applications across devices.
+    </p>
+    <div class="form-group">
+      <label>Google Apps Script Web App URL</label>
+      <input type="url" id="cloud-url-input" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:1rem;">
+      <button type="button" class="btn btn-primary" onclick="saveCloudUrl()">Save & Connect</button>
+      <button type="button" class="btn btn-success" onclick="pushSeedToCloud()">Upload 592 Masterlist to Google Sheets</button>
+      <button type="button" class="btn btn-secondary" onclick="resetToDefault()">Reset Local Data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Complete 342 Occupied Lockers from Rev 3 (27.10.26)
+const OCCUPIED_SEED = [[2,"104181","MUHAMMAD FAZLEY BIN MUHAMAD SAPAAI","P5","G3","OPERATOR","03/06/2026"],[3,"104202","MOHAMAD RIZAL BIN MOHD YATIM","P5","G3","OPERATOR","13/07/2026"],[7,"104222","SHAMSUL AIZAM BIN HASAN AZAHARI","P4","G3","OPERATOR","18/08/2026"],[11,"103613","CHIN WAI MUN","MGMT","A3","GENERAL MANAGER","01/09/2020"],[12,"103438","THEIN THAN HTAY","MU","FG4","OPERATOR","27/03/2019"],[13,"103848","WIN MIN SOE","P5","FG4","OPERATOR","29/09/2022"],[14,"100686","SATHYAVANI A/P KATHAN","MU","G3","OPERATOR","12/04/1999"],[15,"103857","TIN MOE WIN","LOGS","FG4","STORE HAND","29/09/2022"],[16,"103680","MD SHAMIM","P5","FG4","OPERATOR","18/05/2021"],[17,"104185","MIN THU","P4","FG4","OPERATOR","10/06/2026"],[18,"104184","THIHA NAING","P4","FG4","OPERATOR","10/06/2026"],[19,"101293","PUSHPA A/P MUTHOOSAMY","MU","G3","OPERATOR","01/07/2026"],[20,"103519","YAN KYAW OO","MU","FG4","OPERATOR","17/09/2019"],[21,"103344","WINE KO KO","P4","FG4","OPERATOR","27/08/2018"],[22,"103853","AUNG SOE MIN","LOGS","FG4","STORE HAND","29/09/2022"],[23,"103496","NAY AUNG","P4","FG4","OPERATOR","17/09/2019"],[24,"103840","MUHAMMAD HAZIQ SHAFIQ BIN MOHD SUKUR","MAIN","S4","TECHNICIAN","01/09/2022"],[25,"103855","HTET WAI YAN","MU","FG4","OPERATOR","29/09/2022"],[26,"103856","YAN NAING KYAW","RMS","FG4","STORE HAND","29/09/2022"],[27,"103149","WIN ZAW OO","P4","FG4","OPERATOR","23/03/2016"],[30,"104187","KYAW WIN SOE","P4","FG4","OPERATOR","10/06/2026"],[31,"103395","SOE HLAING OO","MU","FG4","OPERATOR","04/01/2019"],[32,"104186","YE LIN AUNG","P4","FG4","OPERATOR","10/06/2026"],[35,"103035","SANJAY KUMAR YADAV","MU","FG1M","MATERIAL HANDLER","05/11/2014"],[36,"104223","MUHAMMAD AZREN SYAFIQ BIN RAZALI","P4","G3","OPERATOR","18/08/2026"],[37,"103330","MOHAMMAD SHARIF","P4","FG1M","MATERIAL HANDLER","14/07/2018"],[38,"103394","TIN CHO","MU","FG4","OPERATOR","04/01/2019"],[39,"103429","HLA MIN OO","MU","FG4","OPERATOR","27/03/2019"],[41,"104101","ZIA","MU","FG4","OPERATOR","13/06/2025"],[42,"103864","THEIN THAN","P5","FG4","OPERATOR","29/09/2022"],[43,"103664","MD BADOL MOLLA","MU","FG1M","MATERIAL HANDLER","19/04/2021"],[44,"103543","YAN NAING AUNG","P5","FG4","OPERATOR","08/10/2019"],[46,"103865","MYO MIN","P4","FG4","OPERATOR","29/09/2022"],[47,"103679","MD SHOPON ALI","P4","FG4","OPERATOR","18/05/2021"],[48,"104205","MUHAMAD SYAHRUL NIZAM BIN MOHD ZAWAWI","P4","G3","OPERATOR","20/07/2026"],[49,"104188","ZIN LIN","P4","FG4","OPERATOR","10/06/2026"],[50,"103538","SAN SINT HTEIN","MU","FG4","OPERATOR","08/10/2019"],[51,"104017","DILEEP PASWAN","P4","FG1","CRUSHER","14/05/2024"],[53,"103372","SHAMIM ALAM","MU","FG4","OPERATOR","09/11/2018"],[54,"103368","MD KHOKON ALI","P5","FG1","LEADER","09/11/2018"],[55,"103325","MD ASAB ALI","MU","FG1M","MATERIAL HANDLER","15/05/2018"],[56,"104151","KRISHNA KUMAR SUTIYAR","MU","FG4","OPERATOR","06/05/2026"],[57,"103324","MD RABIUL HASAN","PROTECH","FG1T","TECHNICIAN","15/05/2018"],[59,"103338","WAI LU KYAW","P4","FG3","FORKLIFT DRIVER","27/08/2018"],[60,"103516","THAN HTIKE","P4","FG4","OPERATOR","17/09/2019"],[62,"103937","TEK JUNG SHAH","MU","FG4","OPERATOR","13/09/2023"],[65,"103675","MUHAMMAD NUR BIN KAMARUDIN","P4TECH","S4","TECHNICIAN","06/05/2021"],[66,"104235","MUHAMAD MAHYUDIN BIN MOHD SHARIF","P4","G3","OPERATOR","22/09/2026"],[67,"103298","MOHAMAD FAUZI BIN ABDUL RAFAR","P5","S2","SUPERVISOR","02/02/2018"],[71,"104189","KYEE PWAR AUNG","MU","FG4","OPERATOR","10/06/2026"],[72,"103728","MOHAMMAD AMIR SYAKIR BIN MOHD ZUKI","P4TECH","S4","TECHNICIAN","15/12/2021"],[73,"104239","MUHAMMAD SYAZWAN BIN DAHLAN","MU","G3","OPERATOR","06/10/2026"],[74,"103788","MUHAMMAD AMIRUL BIN MANSOR","P4","G3","OPERATOR","23/05/2022"],[76,"103504","ZAW MYO WIN","MU","FG4","OPERATOR","17/09/2019"],[77,"103562","MUHAMMAD SHAKIMI BIN DAHLAN","MU","S4","LEADER","06/02/2020"],[78,"103652","SAIFUL IDHAM BIN SELAMAT","RMS","G1","LEADER","01/03/2021"],[79,"103377","GOLAM RABBANI","P4","FG1","CRUSHING LEADER","09/11/2018"],[80,"104007","MAHAMD JILLUH RAHMAN ANSARI","P4","FG4","OPERATOR","14/05/2024"],[81,"104015","NAGENDRA YADAV","P5","FG4","OPERATOR","14/05/2024"],[82,"103358","SAIFUL EIYLZAM BIN MOHD GHAZALI","P4TECH","S4","SHIFT TECHNICIAN","23/10/2018"],[83,"100374","EAFRENDI BIN RAMLI","QA","C2","EXECUTIVE","19/03/1998"],[86,"102348","MOHD YASMI BIN MD JOHORE","P4","S2","SUPERVISOR","06/04/2009"],[87,"103988","DIPAK KUMAR YADAV","MU","FG4","OPERATOR","18/04/2024"],[89,"103655","MUHAMMAD AQIF BIN ABD RAHIM","MU","G3","OPERATOR","08/03/2021"],[90,"104221","WAN MUHAMAD AMRI BIN WAN AB LLAH","RMS","G2","STORE HAND","18/08/2026"],[91,"103474","MUHAMAD RIZWAN BIN GHAZALI","QA","S4","TECHNICIAN","09/07/2019"],[92,"103805","MUHAMMAD ZARIF BIN MOHD ZULKIFLY","P4","G3","OPERATOR","18/09/2026"],[93,"104003","BINOD PUN","HR","FG4","GENERAL WORKER","14/05/2024"],[94,"104153","SURJEET HARIJAN","RMS","FG4","STORE HAND","06/05/2026"],[97,"103733","MD SALIM ALI","P4","FG4","OPERATOR","04/01/2022"],[98,"104231","AHMAD FADLI BIN RAZALI","QA","G2","QC INSPECTOR","17/09/2026"],[101,"103735","MOHAMMAD NAZRIN SYAH BIN ABDUL GHANI","P4TECH","S4","TECHNICIAN","10/01/2022"],[102,"103345","HAN ZAW","P4","FG4","OPERATOR","27/08/2018"],[103,"102779","NAZRI BIN MOHD ZAIN","LOGS","S2","SUPERVISOR","01/03/2012"],[104,"103370","MD RAKIB HOSSAIN","P4","FG3","FORKLIFT DRIVER","09/11/2018"],[106,"104162","DHIRAJ HARIJAN","P4","FG4","OPERATOR","06/05/2026"],[108,"103813","MUHAMMAD HAKIMIE BIN AB GHANI","RMS","G2","STORE HAND","15/07/2022"],[109,"103309","BIR BAHADUR TAMANG","P5","FG3","FORKLIFT DRIVER","13/03/2018"],[110,"103774","JUNIZA BINTI SOPIAN","MU","G3","OPERATOR","17/05/2022"],[114,"103376","MOHAMMAD MUKID MONDAL","P4","FG1M","MATERIAL HANDLER","09/11/2018"],[115,"103990","LAXMI YADAV","P4","FG4","OPERATOR","18/04/2024"],[116,"104208","MOHD ANUAR BIN ISMAIL","HR","S4","SECURITY GUARD","03/08/2026"],[119,"103837","MUHAMMAD HAFIZZAIMIE BIN MOHD ZAINURI","TOOL","S4","TECHNICIAN","01/09/2022"],[120,"103845","MUHAMMAD FIRDAUS BIN RAHIM","TOOL","S4","TECHNICIAN","13/09/2022"],[121,"104204","MAT FAREK BIN HUSSIN","HR","S4","SECURITY GUARD","20/07/2026"],[122,"102785","MUHAMMAD KAL-KAUTHAR BIN MOHD NOOR","TOOL","S3","SENIOR TECHNICIAN","02/05/2012"],[123,"100336","MOHD ISA BIN SIDEK @ JALI","TOOL","B4","ASSISTANT MANAGER","01/04/1993"],[125,"103369","MD MEHADI HASAN","P4","FG1M","MATERIAL HANDLER","09/11/2018"],[126,"102786","MUHAMMAD HAQIM BIN RUSLI","TOOL","S2","SUPERVISOR","02/05/2012"],[127,"103736","FARID ALI","HR","FG4","JANITOR","03/01/2022"],[128,"103501","TIN LIN","P4TECH","FG1T","TECHNICIAN","17/09/2019"],[129,"103989","SANJAY YADAV","RMS","FG4","STORE HAND","18/04/2024"],[131,"102690","AIEVA BIN ABDULLAH","MAIN","S2","FOREMAN","14/02/2011"],[132,"103502","TUN TUN LAY","P4","FG4","OPERATOR","17/09/2019"],[133,"104117","ARMAN BIN MOHAMAD","RMS","G2","STORE HAND","22/09/2025"],[134,"102690","AIEVA BIN ABDULLAH","MAIN","S2","FOREMAN","14/02/2011"],[135,"104006","BIMAL KARKI","P4","FG4","OPERATOR","14/05/2024"],[137,"104055","MUHAMMAD AMIR IMRAN BIN ABDULLAH BAJURI","P4","G3","OPERATOR","06/02/2025"],[138,"103588","MOHD FAUZI BIN ABDULLAH","MAIN","S3","SENIOR TECHNICIAN","07/07/2020"],[139,"103506","HTAY AUNG","RMS","FG3","FORKLIFT DRIVER","17/09/2019"],[141,"103687","MOHAMAD ZAIRULNIZAM BIN MOHAMED","MAIN","S4","TECHNICIAN","01/10/2021"],[142,"104220","MOHAMAD AZIM HISYAM BIN MOHD ZAMRI","QA","G2","QC INSPECTOR","18/08/2026"],[143,"103491","AUNG KO MIN","P4","FG4","OPERATOR","17/09/2019"],[144,"103237","RAJ KUMAR DARJI","P5","FG3","FORKLIFT DRIVER","21/02/2017"],[147,"103956","RAM PRASAD ADHIKARI","P4","FG4","OPERATOR","21/11/2023"],[148,"103266","ISMAIL RAZIMIM BIN CHE MIN","LOGS","S4","LORRY DRIVER","06/03/2017"],[149,"103685","MUHAMAD NADZMI BIN HASSAN ZAHRI","TOOL","S4","TECHNICIAN","13/09/2021"],[150,"103914","KAZI MASUDUR RAHMAN","MU","FG4","OPERATOR","10/04/2023"],[151,"103906","MOHAMMAD ROKONUZZAMAN","P4","FG4","OPERATOR","03/04/2023"],[153,"103861","THU RAIN PHOY","MU","FG4","OPERATOR","29/09/2022"],[154,"103980","SANJAY KUMAR MAHATO","RMS","FG1","LEADER","19/02/2024"],[155,"103588","MOHD FAUZI BIN ABDULLAH","MAIN","S3","SENIOR TECHNICIAN","07/07/2020"],[156,"104156","JIBACHH YADAV","MU","FG4","OPERATOR","06/05/2026"],[157,"103189","RAFIK GADI","P4","FG4","OPERATOR","15/07/2016"],[159,"102158","VIJANTIMALA A/P MARIMUTHU","MU","G3","OPERATOR","04/09/2006"],[160,"103514","KYAW ZAW AUNG","P4","FG4","OPERATOR","17/09/2019"],[161,"102536","RAHMAWATI BINTI SALIDIN","MU","G3","OPERATOR","14/06/2010"],[162,"103437","ZAW MOE WIN","P4","FG4","OPERATOR","27/03/2019"],[163,"103955","GOBIN RAJBANSHI","LOGS","FG4","STORE HAND","21/11/2023"],[164,"103295","ANIL KUMAR SHRESTHA","HR","FG4","GENERAL WORKER","10/01/2018"],[165,"104009","MD SAHED ALAM","P4","FG4","OPERATOR","14/05/2024"],[166,"103234","OSIYAR PRASAD SAH","P4","FG4","OPERATOR","21/02/2017"],[167,"103262","MILAN BISTA","MU","FG4","OPERATOR","21/02/2017"],[168,"103983","RAWAV ALI DARJEE","LOGS","FG3","FORKLIFT DRIVER","15/03/2024"],[171,"103922","FAIZAL BIN MOHAMMED","MAIN","S4","TECHNICIAN","02/05/2023"],[172,"103760","NURUL SHAHIRA BINTI SHAMSUDDIN","MU","G3","OPERATOR","13/04/2022"],[173,"103968","TULSI PRASAD SHARMA","HR","FG4","GENERAL WORKER","05/12/2023"],[174,"103436","KHIN MAUNG ZIN","P4","FG4","OPERATOR","27/03/2019"],[175,"103483","MUHAMMAD NURADLI AIMAN BIN AZMAN","MU","S4","LEADER","21/08/2019"],[177,"103494","KHAING LIN","MU","FG4","OPERATOR","17/09/2019"],[178,"103694","SOHAG HOSSAIN","P4","FG4","OPERATOR","20/10/2021"],[179,"103540","YE KHAING","MU","FG4","OPERATOR","08/10/2019"],[180,"103695","MD BELAL HOSSAIN","P4","FG4","OPERATOR","20/10/2021"],[183,"103511","KO KO AUNG","P4","FG4","OPERATOR","17/09/2019"],[184,"103400","AUNG KYAW LWIN","P4","FG3","FORKLIFT DRIVER","04/01/2019"],[185,"103918","MD AMINUL ISLAM SUMON","RMS","FG4","STORE HAND","10/04/2023"],[186,"103913","BILLAL HOSSAIN","RMS","FG4","STORE HAND","10/04/2023"],[188,"103264","DIPENDRA YADAV","PROTECH","FG1T","TECHNICIAN","21/02/2017"],[189,"103431","AUNG THEIN","MU","FG4","OPERATOR","27/03/2019"],[190,"103726","AHMAD SYAHMI AKMAL BIN AZMI","P4","G3","OPERATOR","15/12/2021"],[191,"103854","THEIN HTAY OO","MU","FG4","OPERATOR","29/09/2022"],[192,"103859","AUNG KHAING","MU","FG4","OPERATOR","29/09/2022"],[193,"103526","SAW MIN MIN HTOO","P5","FG4","OPERATOR","08/10/2019"],[194,"104161","NIKU KUMAR SAHANI","P4","FG4","OPERATOR","06/05/2026"],[195,"103862","KYAW ZIN OO","MU","FG4","OPERATOR","29/09/2022"],[196,"103300","BAISMUN CHAUDHARY","P4","FG3","FORKLIFT DRIVER","13/03/2018"],[198,"104190","AUNG TIN OO","MU","FG4","OPERATOR","10/06/2026"],[201,"103534","MIN SAN","P5","FG4","OPERATOR","08/10/2019"],[202,"104241","MOHAMMAD KHAIRUL ANUAR","MU","G3","OPERATION","28/10/2026"],[203,"104240","MUHAMMAD FADZIL ISMAIL BIN UMAR","MU","G3","OPERATION","28/10/2026"],[204,"104200","THANIGESHVAREN MATHAN","P4TECH","S4","SHIFT TECHNICIAN","13/07/2026"],[206,"104191","KYAW SAN PYAE","LOGS","FG4","STORE HAND","10/06/2026"],[207,"103340","AUNG THU","P4","FG3","FORKLIFT DRIVER","27/08/2018"],[208,"104000","DILIP KUMAR SHAHI","HR","FG4","GENERAL WORKER","14/05/2024"],[209,"103433","TUN TUN LIN","P5","FG4","OPERATOR","27/03/2019"],[210,"103226","NARENTIRAN A/L THIAGAJAN","PROTECH","S2","SHIFT FOREMAN","16/01/2017"],[213,"103916","MD HASSAN","P4","FG4","OPERATOR","10/04/2023"],[214,"104097","RIPON HOSSAIN","MU","FG4","OPERATOR","13/06/2025"],[215,"103550","SAW YAW NAY SAY","P4","FG4","OPERATOR","05/12/2019"],[216,"104236","MOHAMAD RIDZUAN BIN KAMAL","P4TECH","S4","TECHNICIAN","01/10/2026"],[217,"103566","ZULKIFLI BIN MAMAT","QA","G2","QC INSPECTOR","17/02/2020"],[218,"103323","MD SOHEL RANA","LOGS","FG3","FORKLIFT DRIVER","15/05/2018"],[219,"103849","SOE LIN","LOGS","FG4","STORE HAND","29/09/2022"],[220,"103903","MD SHOFIKUL ISLAM","P5","FG4","OPERATOR","27/03/2023"],[221,"104242","MUHAMMAD SYAZLAN BIN MOHD SABRY","TOOL","S4","TECHNICIAN","28/10/2026"],[222,"103693","MOHAMMAD SHOHEL","LOGS","FG3","FORKLIFT DRIVER","20/10/2021"],[223,"103960","RAMBABU TAMANG","P5","FG4","OPERATOR","21/11/2023"],[225,"103852","NYEIN CHAN AUNG","LOGS","FG4","STORE HAND","29/09/2022"],[226,"104011","NABIN KUMAR CHAUDHARY","P4","FG1","LEADER","14/05/2024"],[227,"103816","MUHAMMAD ASHRAF BIN ROSLAN","MU","G3","OPERATOR","19/07/2022"],[228,"103967","HARI BAHADUR SINGH","HR","FG4","GENERAL WORKER","05/12/2023"],[229,"104192","SOE THEIN","LOGS","FG4","STORE HAND","10/06/2026"],[230,"104170","MANOJ HAJARA DUSAD","P4","FG4","OPERATOR","06/05/2026"],[231,"103709","NIK AIMAN BIN NIK ZUHAIDI","MU","G3","OPERATOR","15/11/2021"],[232,"103718","MOHAMAD FAIZ HAIKAL BIN MOHD SUKRI","TOOL","S4","TECHNICIAN","15/12/2021"],[233,"103808","MOHAMAD KHUZAIRI IKHWAN BIN ANIZAM","MU","G3","OPERATOR","01/07/2022"],[235,"104244","MUHAMMAD FIRDAUS HAFIZI BIN AZMI","PROTECH","S4","TECHNICIAN","2026-11-16 00:00:00"],[236,"104243","TAJUDDIN BIN SHARI","HR","S4","SECURITY GUARD","2026-11-16 00:00:00"],[241,"103904","MD SAIFUL ISLAM","P4","FG4","OPERATOR","27/03/2023"],[244,"103160","MAHESH MAHARA CHAMAR","P4","FG1M","MATERIAL HANDLER","03/05/2016"],[245,"103920","ABBASS UDDIN","P4","FG4","OPERATOR","03/04/2023"],[246,"104234","MOHAMMAD FADHIL BIN HUSIN","MAIN","S4","TECHNICIAN","21/09/2026"],[249,"100334","A RAHIM BIN A MALEK","PROTECH","S2","SHIFT FOREMAN","25/05/1988"],[252,"104159","ARUN BUDHA MAGAR","P4","FG4","OPERATOR","06/05/2026"],[253,"103912","NIROB HOSAIN","P4","FG4","OPERATOR","27/03/2023"],[254,"100577","MOHD HARUDDIN BIN YAHYA","QA","S4","TECHNICIAN","03/02/1999"],[255,"100736","MAHENDRAN A/L VENGADASAMY","PROTECH","S1","SHIFT SENIOR FOREMAN","26/04/1999"],[256,"101866","ABD MAJID ISMAIL","P4","S2","SHIFT FOREMAN","0/03/2004"],[257,"103899","MD JONAB ALI","P4","FG4","OPERATOR","27/03/2023"],[259,"103750","KHATIJAH BINTI AHMAD TARMIZI","HR","G3","JANITOR","21/03/2022"],[260,"104164","RANJIT MAHATO","P4","FG4","OPERATOR","06/05/2026"],[261,"103717","TUAN AMIRUL HAFIZI BIN TUAN DAUD","TOOL","S4","MACHINIST","02/12/2021"],[262,"100167","MUTTHALU A/L APPLASAMY","PROTECH","S1","SHIFT SENIOR FOREMAN","01/04/1993"],[263,"103342","AUNG MYO O","P4","FG4","OPERATOR","27/08/2018"],[264,"104150","JAY KUMAR YADAV","MU","FG4","OPERATOR","06/05/2026"],[265,"100335","RUSLI BIN IJOM","P4TECH","S4","SHIFT TECHNICIAN","10/03/1998"],[268,"103530","AUNG KHAING","P4","FG3","FORKLIFT DRIVER","08/10/2019"],[269,"101717","MOHD ROHAIZAT BIN ABDULLAH","MGMT","B3","EFS MANAGER","04/05/2026"],[270,"101776","RAMLAN BIN FAUZI","P5TECH","B3","TECHNICAL MANAGER","01/07/2003"],[275,"103080","MOHD ANWAR BIN SAED","TOOL","S4","MACHINIST","11/05/2015"],[277,"101625","W SUFIAN BIN W ISMAIL","TOOL","C2","EXECUTIVE","27/06/2002"],[278,"101675","MOHD NAWI BIN HASAN","TOOL","S2","SUPERVISOR","29/07/2002"],[281,"103923","MUHAMMAD SHARUL SHAFIQ BIN SHAMSUL ANUAR","MAIN","S4","TECHNICIAN","02/05/2023"],[282,"100487","SHAHNIZAM BIN ISMAIL","PROTECH","C1","SENIOR EXECUTIVE","12/10/1998"],[284,"100284","MOHD AMIR BIN ABDUL RASHID","PPIC","C2","EXECUTIVE","15/05/1989"],[285,"104163","BIKRAM TAMANG","P4","FG4","OPERATOR","06/05/2026"],[286,"102995","MOHD HAFFIZULLAH BIN MOHD SALLEH","HR","S1","ASSISTANT OFFICER","31/03/2014"],[287,"104178","RUKISH A/L SEGARAN","ENG","C2","AUTOMATION ENGINEER","03/06/2026"],[290,"104129","ZAINURI BIN IBRAHIM","HR","S4","SECURITY GUARD","08/12/2025"],[293,"102257","MOHAMAD ZULKIPLI BIN RAZALI","P4TECH","S2","SHIFT FOREMAN","14/01/2008"],[294,"102257","MOHAMAD ZULKIPLI BIN RAZALI","P4TECH","S2","SHIFT FOREMAN","14/01/2008"],[295,"103305","SURAJ HARIJAN","P4","FG1M","MATERIAL HANDLER","13/03/2018"],[302,"103523","AYE MIN TUN","P5","FG4","OPERATOR","08/10/2019"],[303,"103492","AUNG MIN NAING","P5","FG4","OPERATOR","17/09/2019"],[306,"103996","HARI BAHADUR MAGAR","HR","FG4","GENERAL WORKER","18/04/2024"],[308,"102657","RAMDEV YADAV","MU","FG1","LEADER","18/04/2024"],[309,"102884","ROHIT SUTIYAR","MU","FG1","LEADER","18/04/2024"],[313,"103373","MD BULBUL HASAN RUBEL","P5","FG1","LEADER","09/11/2018"],[316,"104012","DIPESH KUMAR PASWAN","P5","FG1","LEADER","14/05/2024"],[317,"103367","MD EAJAJUL HAQUE","P4","FG1M","MATERIAL HANDLER","09/11/2018"],[319,"104154","SURESH BANTHO B K","MU","FG4","OPERATOR","06/05/2026"],[320,"103915","AYUB KHAN","MU","FG4","OPERATOR","10/04/2023"],[321,"103175","DHAN BAHADUR BUDHAAIR","LOGS","FG3","FORKLIFT DRIVER","15/03/2024"],[322,"103970","ROBIN KUMAR SINGH","P5","FG4","OPERATOR","05/01/2024"],[323,"103987","HARIKISHUN SAH","MU","FG4","OPERATOR","18/04/2024"],[324,"104168","NITESH KUMAR KHATWE","P4","FG4","OPERATOR","06/05/2026"],[325,"103052","DHAN RAJ DAMAI PARIYAR","P4TECH","FG1T","TECHNICIAN","18/04/2024"],[326,"103282","MUHAMAD ZUHAIMI BIN ABDULLAH","HR","S4","SECURITY GUARD","01/08/2017"],[327,"103027","RAM KRISHNA DHOBI","RMS","FG1","LEADER","18/04/2024"],[331,"103524","CHIT SHWE","MU","FG4","OPERATOR","08/10/2019"],[334,"103078","KALAIYARASU A/L ILANGOVAN","MAIN","S4","TECHNICIAN","03/03/2025"],[335,"103947","ASHOK KUMAR MAHATO","P4","FG4","OPERATOR","13/09/2023"],[337,"103707","MUHAMMAD RAZIM AIZAD BIN ROHAIMI","MU","G3","OPERATOR","15/11/2021"],[338,"103949","SHAILENDRA YADAV","MAIN","FG1T","TECHNICIAN","13/09/2023"],[340,"104167","SHUBHASH MAHATO","P4","FG4","OPERATOR","06/05/2026"],[341,"104157","SAJAN ALAM","LOGS","FG4","STORE HAND","06/05/2026"],[344,"103954","PRABIT KUMAR SINGH","MU","FG4","OPERATOR","21/11/2023"],[345,"102915","BIR BAHADUR POUDEL","P5","FG1","LEADER","18/04/2024"],[346,"104171","TANU RAUT GADI","P4","FG4","OPERATOR","06/05/2026"],[347,"104166","NARIPH RAUT GADI","P4","FG4","OPERATOR","06/05/2026"],[349,"103410","MUHAMMAD AFIQ BIN JAKE ISMAIL","PROTECH","S3","SHIFT SENIOR TECHNICIAN","24/06/2019"],[351,"103614","FAZWA SHAFEEQEN BIN FIKRIZAM","MU","G3","OPERATOR","24/08/2020"],[355,"103293","MUHAMMAD ZUHAIMI BIN ABDUL RASHID","LOGS","S3","ASSISTANT SUPERVISOR","02/01/2018"],[356,"103456","MD ISHAAM BIN SAMAT","MU","S2","SUPERVISOR","10/06/2019"],[358,"103994","SURENDRA PRASAD MANDAL","LOGS","FG4","STORE HAND","18/04/2024"],[359,"103964","HARICHANDRA SINGH","P5","FG4","OPERATOR","21/11/2023"],[360,"104155","BIPIN YADAV","MU","FG4","OPERATOR","06/05/2026"],[363,"104160","AKANTA KUMAR LIMBU","P4","FG4","OPERATOR","06/05/2026"],[364,"103959","ABISHEK RAY","P4","FG4","OPERATOR","21/11/2023"],[366,"104152","RAM ISHWAR YADAV","P5TECH","FG1T","TECHNICIAN","06/05/2026"],[367,"103948","BHIM BAHADUR BISTA","TOOL","FG1T","TECHNICIAN","13/09/2023"],[368,"103942","BISHAL THAKURI","P4","FG4","OPERATOR","13/09/2023"],[369,"104008","PAWAN DANUWAR","P4","FG4","OPERATOR","14/05/2024"],[370,"103953","SHUJAN ADHIKARI","MU","FG4","OPERATOR","21/11/2023"],[374,"102533","DILLI PRASAD ADHIKARI","MU","FG1","LEADER","21/11/2023"],[375,"103647","MUHAMMAD SOLIHIN BIN MOHD NASIR","TOOL","S4","TECHNICIAN","01/02/2021"],[376,"103941","HARI BAHADUR SINGH","MU","FG4","OPERATOR","13/09/2023"],[378,"103529","ZAW TUN","P5","FG4","OPERATOR","08/10/2019"],[381,"103193","MILAN TAMANG","P4","FG3","FORKLIFT DRIVER","15/07/2016"],[383,"103936","ANKIT CHAUDHARY","MU","FG4","OPERATOR","13/09/2023"],[387,"103945","SANU KANACHA THING","P5","FG4","OPERATOR","13/09/2023"],[388,"103919","MAMUNUR RASID","P4","FG4","OPERATOR","10/04/2023"],[389,"104079","WAN MOHAMAD TAUFIQ HAKIM BIN HARON FAFA","PROTECH","S4","SHIFT TECHNICIAN","03/06/2025"],[390,"103331","KAMAL","MU","FG4","OPERATOR","14/07/2018"],[391,"104002","LOKESH SARKI","HR","FG4","GENERAL WORKER","14/05/2024"],[392,"103993","UDDAB REGMI","HR","FG4","GENERAL WORKER","18/04/2024"],[394,"103435","SOE LIN AUNG","P4","FG4","OPERATOR","27/03/2019"],[397,"104183","RAMESH PASWAN","P4","FG4","OPERATOR","10/06/2026"],[413,"103648","MUHAMMAD HAFIZAIRIE BIN MOHD ZAINURI","MAIN","S4","TECHNICIAN","01/09/2021"],[414,"103796","MUHAMMAD ASRAFF BIN MOHAMAD NOOR","P4TECH","S4","TECHNICIAN","01/06/2022"],[417,"104094","MD AKBAR HOSSAIN AKANDA","P4","FG4","OPERATOR","13/06/2025"],[421,"103464","HARI HARAN A/L MOORTHY","TOOL","S3","SENIOR TECHNICIAN","17/06/2019"],[422,"103015","NABIN THAPA","P4","FG1","LEADER","18/04/2024"],[425,"104172","AKHILESH KUMAR CHAUDHARY","LOGS","FG4","STORE HAND","06/05/2026"],[426,"104060","MUHAMMAD AIMAN BIN AZNAN","P5","G3","OPERATOR","03/03/2025"],[427,"103272","DEEPAK SINGH","P4","FG1M","MATERIAL HANDLER","03/05/2017"],[429,"104093","MD SHURAB HOSSEN","LOGS","FG4","STORE HAND","13/06/2025"],[431,"103049","KHYAMRAJ SUBBA LIMBU","P5","FG4","OPERATOR","05/11/2014"],[432,"103010","SHIVA RAMTEL","P4","FG3","FORKLIFT DRIVER","19/06/2014"],[433,"104085","ABUL HASAN","P4","FG1","CRUSHER","13/06/2025"],[435,"103318","MILON MOLLA","P4","FG1","CRUSHER","15/05/2018"],[438,"103965","NARENDRA SINGH","P5","FG4","OPERATOR","21/11/2023"],[439,"103320","MD SOHEL","P5","FG4","OPERATOR","15/05/2018"],[440,"103322","RIPON ALI","P4","FG1M","MATERIAL HANDLER","15/05/2018"],[445,"104084","SHAMEEM","P4","FG4","OPERATOR","13/06/2025"],[446,"104095","GOLAM MAOLA BAKAUL","MU","FG4","OPERATOR","13/06/2025"],[447,"104100","MD RUBEL TALUKDER","MU","FG4","OPERATOR","13/06/2025"],[448,"103946","BIVEK BEGHA","LOGS","FG4","STORE HAND","13/09/2023"],[452,"103253","DILIP KUMAR","MU","FG4","OPERATOR","21/02/2017"],[453,"103337","MUHAMMAD AMIN ZUHDI BIN MOHD NUDIN","MAIN","S4","TECHNICIAN","01/08/2018"],[454,"104096","SANJOY  MRIDHA","MU","FG4","OPERATOR","13/06/2025"],[455,"103296","RAJARAM SHARMA","HR","FG4","GENERAL WORKER","16/01/2018"],[456,"104082","MD MUNZURUL ISLAM","MAIN","FG1T","TECHNICIAN","13/06/2025"],[458,"103398","MIN ZAW","P5","FG4","OPERATOR","04/01/2019"],[459,"104099","MD MAMUNUR RASHID","MU","FG4","OPERATOR","13/06/2025"],[461,"103521","ASLAM HUSAINI BIN ABDULLAH","P5TECH","S4","SHIFT TECHNICIAN","01/10/2019"],[463,"104005","IRSHAD ANSARI","P5","FG3","FORKLIFT DRIVER","14/05/2024"],[464,"103500","SAW HTOO AL MYINT","P4","FG4","OPERATOR","17/09/2019"],[465,"104083","PROKASH ROY","P4","FG4","OPERATOR","13/06/2025"],[466,"104165","DEBENDRA RAJBANSHI","P4","FG4","OPERATOR","06/05/2026"],[467,"104087","AKTER HOSAN","P5","FG4","OPERATOR","13/06/2025"],[468,"104098","MD GAFFER ALI","MU","FG4","OPERATOR","13/06/2025"],[469,"104092","MOHSIN SHEKH","P5","FG4","OPERATOR","13/06/2025"],[470,"104091","MD SHAHEB ALI","P5","FG4","OPERATOR","13/06/2025"],[473,"104090","MD BILLAL HOSSIN","P5","FG4","OPERATOR","13/06/2025"],[474,"104089","MD MYNODDIN","P5","FG4","OPERATOR","13/06/2025"],[475,"104088","MD SHAMIM HOSSAIN","P5","FG4","OPERATOR","13/06/2025"],[476,"104086","LAVLU HASAN","P4","FG4","OPERATOR","13/06/2025"],[478,"104131","MUHAMAD FIRDAUS BIN MOHD ROSLAN","P4TECH","S4","SHIFT TECHNICIAN","22/12/2025"],[481,"103943","RIKHI BAHADUR SHREES","P5","FG4","OPERATOR","13/09/2023"],[482,"104114","MUHAMAD AFFIQ AIMAN BIN IBRAHIM","PROTECH","S4","TECHNICIAN","03/02/2026"],[488,"104134","MUHAMMAD FAKRUL HAZIQ BIN AZMI","TOOL","S4","TECHNICIAN","15/06/2026"],[491,"103192","SANJAY SAH TURAHA","P4","FG4","OPERATOR","15/07/2016"],[523,"103147","MUHAMMAD ROHAIZAT BIN MOHD RAHMAN","P5TECH","S2","SHIFT FOREMAN","14/03/2016"],[531,"103194","BIRENDRA HAJARA","LOGS","FG3","FORKLIFT DRIVER","15/07/2016"],[540,"100907","ABD RAHIM BIN MAT NOR","RMS","C2","EXECUTIVE","02/11/1999"],[541,"103995","RAJKUMAR YADAV","LOGS","FG1","STOREHAND LEADER","18/04/2024"],[542,"103992","SANTOSH POUDEL","MU","FG4","OPERATOR","18/04/2024"],[544,"104169","TAPENDRA BAHADUR TARAMI MAGAR","P5","FG4","OPERATOR","06/05/2026"],[545,"103930","MD SHAHADAT HOSSAIN","QA","FG2","QC INSPECTOR","01/06/2023"],[548,"104013","SUMAN REGMI","P4","FG1","CRUSHER","14/05/2024"],[549,"104014","PRITAM YADAV","P4","FG4","OPERATOR","14/05/2024"],[551,"103975","VIJAY KUMAR YADAV","TOOL","FG1T","TECHNICIAN","05/01/2024"],[552,"103973","SEMIM MIYA","MU","FG4","OPERATOR","05/01/2024"],[553,"103972","SHIVACHARAN RAJBANSHI","P4TECH","FG1T","TECHNICIAN","05/01/2024"],[554,"103971","RANJAY KUMAR RAJBANSHI","P5","FG4","OPERATOR","05/01/2024"],[555,"103999","UKESH DARAI","P5TECH","FG1T","TECHNICIAN","14/05/2024"],[556,"103707","MUHAMMAD RAZIM AIZAD BIN ROHAIMI","MU","G3","OPERATOR","15/11/2021"],[557,"103518","TUN NAING SOE","P4","FG4","OPERATOR","17/09/2019"],[558,"103935","BIRENDRA BAHADUR SINGH","HR","FG4","GENERAL WORKER","22/07/2023"],[559,"103806","FAISAL BIN CHE HASSAN NORDIN","HR","S4","SECURITY GUARD","13/06/2022"],[560,"103257","SUNIL SAH","LOGS","FG3","FORKLIFT DRIVER","05/01/2024"],[561,"104016","SAYAL SHRESTHA","P4","FG1","LEADER","14/05/2024"],[565,"103732","MD MOTIUR RAHMAN","P4","FG4","OPERATOR","03/01/2022"],[575,"104010","MUKESH THAKUR","P4","FG1M","MATERIAL HANDLER","14/05/2024"],[578,"102784","FARIS HILMI BIN MOHAMAD","TOOL","S2","SHIFT SUPERVISOR","02/05/2012"],[579,"103725","MUHAMAD SHAFIQ BIN ZAIDI","TOOL","S4","TECHNICIAN","15/12/2021"],[584,"104001","CHANDRA BAHADUR LIMBU","HR","FG4","GENERAL WORKER","14/05/2024"],[587,"101791","SALEAM BIN ISHAQUE","MAIN","S1","SENIOR  FOREMAN","23/07/2003"],[589,"103201","MUHAMMAD ZULFITRI BIN NORIZAN","P4TECH","S2","SHIFT FOREMAN","01/11/2016"],[590,"101875","NIRMALA A/P R VEERAIAH","QA","S4","TECHNICIAN","08/03/2001"],[591,"103634","MOHD ZULKIFLI BIN SANUN","P4","S4","LEADER","01/10/2020"]];
+
+let lockers = [];
+let requests = [];
+let activeApproveReqId = null;
+
+function getApiUrl() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('api')) {
+    localStorage.setItem('locker_cloud_api_url', params.get('api'));
+  }
+  return localStorage.getItem('locker_cloud_api_url') || '';
+}
+
+function buildInitialLockers() {
+  const map = new Map();
+  OCCUPIED_SEED.forEach(item => {
+    map.set(item[0], {
+      id: item[0], status: 'Occupied',
+      empNo: item[1], name: item[2], dept: item[3],
+      grade: item[4], designation: item[5], joinDate: item[6]
+    });
+  });
+  const arr = [];
+  for (let i = 1; i <= 592; i++) {
+    if (i === 315) {
+      arr.push({ id: 315, status: 'Spoiled', empNo: '', name: 'SPOILED', dept: '', grade: '', designation: '', joinDate: '' });
+    } else if (map.has(i)) {
+      arr.push(map.get(i));
+    } else {
+      arr.push({ id: i, status: 'Available', empNo: '', name: '', dept: '', grade: '', designation: '', joinDate: '' });
+    }
+  }
+  return arr;
+}
+
+async function init() {
+  const savedLockers = localStorage.getItem('factory_lockers_v2');
+  const savedReqs = localStorage.getItem('factory_locker_reqs_v2');
+  lockers = savedLockers ? JSON.parse(savedLockers) : buildInitialLockers();
+  requests = savedReqs ? JSON.parse(savedReqs) : [];
+  populateDeptFilter();
+  refreshAll();
+
+  const apiUrl = getApiUrl();
+  if (apiUrl) {
+    updateSyncBanner('Connected to Google Sheets Cloud Sync &bull; Syncing...', '#dcfce7', '#166534');
+    await syncFromCloud();
+  }
+}
+
+function updateSyncBanner(text, bg, color) {
+  const bar = document.getElementById('sync-status-bar');
+  bar.style.background = bg;
+  bar.style.color = color;
+  document.getElementById('sync-status-text').innerHTML = text;
+}
+
+function saveLocal() {
+  localStorage.setItem('factory_lockers_v2', JSON.stringify(lockers));
+  localStorage.setItem('factory_locker_reqs_v2', JSON.stringify(requests));
+}
+
+async function apiCall(payload) {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) return null;
+  try {
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  } catch (err) {
+    console.error('Cloud sync error:', err);
+    return null;
+  }
+}
+
+async function syncFromCloud() {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) return;
+  try {
+    const res = await fetch(apiUrl + '?action=getAll');
+    const data = await res.json();
+    if (data && Array.isArray(data.lockers) && data.lockers.length === 592) {
+      lockers = data.lockers;
+      requests = data.requests || [];
+      saveLocal();
+      populateDeptFilter();
+      refreshAll();
+      updateSyncBanner('Connected to Google Sheets Cloud (Live Sync Active)', '#dcfce7', '#166534');
+    }
+  } catch (e) {
+    updateSyncBanner('Cloud Sync Warning: Unable to reach Google Sheets URL. Using cached data.', '#fef3c7', '#92400e');
+  }
+}
+
+async function pushSeedToCloud() {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) return alert('Please save your Google Apps Script URL first.');
+  if (!confirm('Upload all 592 initial records to Google Sheets? This will initialize/overwrite the Masterlist sheet.')) return;
+  const initial = buildInitialLockers();
+  const res = await apiCall({ action: 'seedAll', lockers: initial });
+  if (res && res.status === 'ok') {
+    lockers = initial;
+    saveLocal();
+    refreshAll();
+    alert('All 592 lockers uploaded to Google Sheets successfully!');
+  } else {
+    alert('Upload failed. Please check your Google Apps Script deployment permissions (Who has access: Anyone).');
+  }
+}
+
+function resetToDefault() {
+  if (confirm('Reset local view to original 592 Excel Masterlist records?')) {
+    lockers = buildInitialLockers();
+    saveLocal();
+    populateDeptFilter();
+    refreshAll();
+    closeCloudModal();
+  }
+}
+
+function populateDeptFilter() {
+  const depts = [...new Set(lockers.map(l => l.dept).filter(Boolean))].sort();
+  const sel = document.getElementById('grid-dept');
+  sel.innerHTML = '<option value="ALL">All Departments</option>' +
+    depts.map(d => `<option value="${d}">${d}</option>`).join('');
+}
+
+function refreshAll() {
+  updateStats();
+  renderGrid();
+  renderTable();
+  renderRequests();
+}
+
+function updateStats() {
+  const occ = lockers.filter(l => l.status === 'Occupied').length;
+  const avail = lockers.filter(l => l.status === 'Available').length;
+  const spoil = lockers.filter(l => l.status === 'Spoiled').length;
+  document.getElementById('stat-total').textContent = lockers.length;
+  document.getElementById('stat-occ').textContent = occ;
+  document.getElementById('stat-avail').textContent = avail;
+  document.getElementById('stat-spoil').textContent = spoil;
+  document.getElementById('req-count').textContent = requests.length;
+}
+
+function switchTab(tabName, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tabName).classList.add('active');
+}
+
+function renderGrid() {
+  const q = document.getElementById('grid-search').value.trim().toLowerCase();
+  const st = document.getElementById('grid-status').value;
+  const dp = document.getElementById('grid-dept').value;
+  const grid = document.getElementById('locker-grid');
+
+  const filtered = lockers.filter(l => {
+    if (st !== 'ALL' && l.status !== st) return false;
+    if (dp !== 'ALL' && l.dept !== dp) return false;
+    if (q) {
+      const hay = `${l.id} ${l.empNo} ${l.name} ${l.dept}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  grid.innerHTML = filtered.map(l => `
+    <div class="locker-box ${l.status}" onclick="openLockerModal(${l.id})" title="Click to manage Locker #${l.id}">
+      <div class="locker-num">#${l.id}</div>
+      <div class="locker-holder">${l.status === 'Available' ? 'EMPTY' : (l.status === 'Spoiled' ? 'SPOILED' : l.name)}</div>
+      <div class="locker-dept">${l.status === 'Occupied' ? `${l.empNo} • ${l.dept}` : l.status}</div>
+    </div>
+  `).join('');
+}
+
+function renderTable() {
+  const q = document.getElementById('table-search').value.trim().toLowerCase();
+  const filter = document.getElementById('table-filter').value;
+  const tbody = document.getElementById('master-tbody');
+
+  const rows = lockers.filter(l => {
+    if (filter !== 'ALL' && l.status !== filter) return false;
+    if (q) {
+      const hay = `${l.id} ${l.empNo} ${l.name} ${l.dept} ${l.designation}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  tbody.innerHTML = rows.map(l => `
+    <tr>
+      <td><strong>#${l.id}</strong></td>
+      <td><span class="pill ${l.status === 'Available' ? 'pill-avail' : (l.status === 'Occupied' ? 'pill-occ' : 'pill-spoil')}">${l.status}</span></td>
+      <td>${l.empNo || '-'}</td>
+      <td><strong>${l.name || '-'}</strong></td>
+      <td>${l.dept || '-'}</td>
+      <td>${l.grade || '-'}</td>
+      <td>${l.designation || '-'}</td>
+      <td>${l.joinDate || '-'}</td>
+      <td>
+        <button class="btn btn-secondary" style="padding:0.3rem 0.6rem;font-size:0.78rem;" onclick="openLockerModal(${l.id})">
+          ${l.status === 'Available' ? 'Assign' : 'Edit / Release'}
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openLockerModal(id) {
+  const l = lockers.find(x => x.id === id);
+  document.getElementById('edit-locker-id').value = l.id;
+  document.getElementById('modal-title').textContent = `Manage Locker #${l.id}`;
+  document.getElementById('edit-status').value = l.status;
+  document.getElementById('edit-empno').value = l.empNo;
+  document.getElementById('edit-name').value = l.status === 'Spoiled' ? '' : l.name;
+  document.getElementById('edit-dept').value = l.dept;
+  document.getElementById('edit-grade').value = l.grade;
+  document.getElementById('edit-desig').value = l.designation;
+  document.getElementById('edit-join').value = l.joinDate;
+  toggleModalFields();
+  document.getElementById('locker-modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('locker-modal').classList.remove('open'); }
+
+function toggleModalFields() {
+  const st = document.getElementById('edit-status').value;
+  document.getElementById('modal-emp-fields').style.display = st === 'Occupied' ? 'block' : 'none';
+}
+
+async function saveLockerModal(e) {
+  e.preventDefault();
+  const id = parseInt(document.getElementById('edit-locker-id').value, 10);
+  const st = document.getElementById('edit-status').value;
+  const idx = lockers.findIndex(x => x.id === id);
+
+  let updated;
+  if (st === 'Occupied') {
+    const empNo = document.getElementById('edit-empno').value.trim();
+    const name = document.getElementById('edit-name').value.trim().toUpperCase();
+    if (!empNo || !name) return alert('Employee No and Name are required.');
+    updated = {
+      id, status: 'Occupied', empNo, name,
+      dept: document.getElementById('edit-dept').value.trim().toUpperCase(),
+      grade: document.getElementById('edit-grade').value.trim().toUpperCase(),
+      designation: document.getElementById('edit-desig').value.trim().toUpperCase(),
+      joinDate: document.getElementById('edit-join').value.trim()
+    };
+  } else if (st === 'Spoiled') {
+    updated = { id, status: 'Spoiled', empNo: '', name: 'SPOILED', dept: '', grade: '', designation: '', joinDate: '' };
+  } else {
+    updated = { id, status: 'Available', empNo: '', name: '', dept: '', grade: '', designation: '', joinDate: '' };
+  }
+
+  lockers[idx] = updated;
+  saveLocal();
+  populateDeptFilter();
+  refreshAll();
+  closeModal();
+  await apiCall({ action: 'updateLocker', locker: updated });
+}
+
+function selectAppType(type) {
+  document.getElementById('card-new').classList.toggle('selected', type === 'New Locker');
+  document.getElementById('card-multi').classList.toggle('selected', type === 'Multiple Locker');
+  document.querySelector(`input[name="appType"][value="${type}"]`).checked = true;
+  document.getElementById('multi-qty-group').style.display = type === 'Multiple Locker' ? 'block' : 'none';
+}
+
+async function submitRequest(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submit-req-btn');
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+
+  const appType = document.querySelector('input[name="appType"]:checked').value;
+  const qty = appType === 'Multiple Locker' ? parseInt(document.getElementById('req-qty').value, 10) : 1;
+  const rawDate = document.getElementById('req-join').value;
+  const formattedDate = rawDate ? rawDate.split('-').reverse().join('/') : '';
+
+  const req = {
+    id: String(Date.now()),
+    submittedAt: new Date().toLocaleDateString('en-GB'),
+    appType,
+    qty,
+    empNo: document.getElementById('req-empno').value.trim(),
+    name: document.getElementById('req-name').value.trim().toUpperCase(),
+    dept: document.getElementById('req-dept').value,
+    grade: document.getElementById('req-grade').value.trim().toUpperCase(),
+    designation: document.getElementById('req-desig').value.trim().toUpperCase(),
+    joinDate: formattedDate,
+    remarks: document.getElementById('req-remarks').value.trim()
+  };
+
+  requests.unshift(req);
+  saveLocal();
+  refreshAll();
+  await apiCall({ action: 'addRequest', request: req });
+
+  btn.disabled = false;
+  btn.textContent = 'Submit Locker Application';
+  e.target.reset();
+  document.getElementById('req-join').value = new Date().toISOString().slice(0, 10);
+  selectAppType('New Locker');
+  alert('Application submitted successfully! HR / Admin will review and assign your locker.');
+}
+
+function renderRequests() {
+  const tbody = document.getElementById('requests-tbody');
+  if (requests.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:2rem;">No pending locker requests.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = requests.map(r => `
+    <tr>
+      <td>${r.submittedAt}</td>
+      <td><strong>${r.appType}</strong></td>
+      <td>${r.qty}</td>
+      <td>${r.empNo}</td>
+      <td><strong>${r.name}</strong></td>
+      <td>${r.dept} &bull; ${r.designation}</td>
+      <td>${r.remarks || '-'}</td>
+      <td style="display:flex;gap:0.4rem;">
+        <button class="btn btn-success" style="padding:0.35rem 0.65rem;font-size:0.78rem;" onclick="openApproveModal('${r.id}')">Approve & Assign</button>
+        <button class="btn btn-danger" style="padding:0.35rem 0.65rem;font-size:0.78rem;" onclick="rejectRequest('${r.id}')">Reject</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function rejectRequest(id) {
+  if (confirm('Reject and remove this locker request?')) {
+    requests = requests.filter(r => String(r.id) !== String(id));
+    saveLocal();
+    refreshAll();
+    await apiCall({ action: 'deleteRequest', id: String(id) });
+  }
+}
+
+function openApproveModal(reqId) {
+  const req = requests.find(r => String(r.id) === String(reqId));
+  const availLockers = lockers.filter(l => l.status === 'Available');
+  if (availLockers.length < req.qty) {
+    return alert(`Not enough available lockers! Requested: ${req.qty}, Available: ${availLockers.length}`);
+  }
+
+  activeApproveReqId = String(reqId);
+  document.getElementById('approve-details').innerHTML = `
+    <strong>Applicant:</strong> ${req.name} (${req.empNo})<br>
+    <strong>Department:</strong> ${req.dept} | <strong>Type:</strong> ${req.appType} (${req.qty} unit${req.qty > 1 ? 's' : ''})
+  `;
+
+  const optionsHtml = availLockers.map(l => `<option value="${l.id}">Locker #${l.id} (Empty)</option>`).join('');
+  let selectorsHtml = '';
+  for (let i = 0; i < req.qty; i++) {
+    selectorsHtml += `
+      <div class="form-group">
+        <label>Select Empty Locker #${i + 1}</label>
+        <select class="assign-locker-select">${optionsHtml}</select>
+      </div>
+    `;
+  }
+  document.getElementById('approve-selectors').innerHTML = selectorsHtml;
+
+  const selects = document.querySelectorAll('.assign-locker-select');
+  selects.forEach((sel, index) => {
+    if (availLockers[index]) sel.value = availLockers[index].id;
+  });
+
+  document.getElementById('approve-modal').classList.add('open');
+}
+
+function closeApproveModal() {
+  document.getElementById('approve-modal').classList.remove('open');
+  activeApproveReqId = null;
+}
+
+async function confirmApproval() {
+  const req = requests.find(r => String(r.id) === String(activeApproveReqId));
+  const selects = [...document.querySelectorAll('.assign-locker-select')];
+  const chosenIds = selects.map(s => parseInt(s.value, 10));
+
+  if (new Set(chosenIds).size !== chosenIds.length) {
+    return alert('Please select different locker numbers for each slot.');
+  }
+
+  const updatedLockers = [];
+  chosenIds.forEach(lockerId => {
+    const idx = lockers.findIndex(l => l.id === lockerId);
+    const updated = {
+      id: lockerId,
+      status: 'Occupied',
+      empNo: req.empNo,
+      name: req.name,
+      dept: req.dept,
+      grade: req.grade,
+      designation: req.designation,
+      joinDate: req.joinDate
+    };
+    lockers[idx] = updated;
+    updatedLockers.push(updated);
+  });
+
+  requests = requests.filter(r => String(r.id) !== String(activeApproveReqId));
+  saveLocal();
+  populateDeptFilter();
+  refreshAll();
+  closeApproveModal();
+
+  await apiCall({ action: 'approveRequest', requestId: String(req.id), lockers: updatedLockers });
+  alert(`Successfully allocated Locker(s): #${chosenIds.join(', #')} to ${req.name}.`);
+}
+
+function openCloudModal() {
+  document.getElementById('cloud-url-input').value = getApiUrl();
+  document.getElementById('cloud-modal').classList.add('open');
+}
+
+function closeCloudModal() { document.getElementById('cloud-modal').classList.remove('open'); }
+
+async function saveCloudUrl() {
+  const url = document.getElementById('cloud-url-input').value.trim();
+  localStorage.setItem('locker_cloud_api_url', url);
+  closeCloudModal();
+  if (url) {
+    await syncFromCloud();
+  } else {
+    updateSyncBanner('Mode: Local Browser Storage', '#eff6ff', '#1e40af');
+  }
+}
+
+function exportCSV() {
+  const headers = ['Locker No', 'Status', 'EmpNo', 'Name', 'Department', 'JobGrade', 'Designation', 'JoinDate'];
+  const csvRows = [headers.join(',')];
+  lockers.forEach(l => {
+    const row = [
+      l.id, l.status, `"${l.empNo}"`, `"${l.name}"`, `"${l.dept}"`,
+      `"${l.grade}"`, `"${l.designation}"`, `"${l.joinDate}"`
+    ];
+    csvRows.push(row.join(','));
+  });
+  const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Locker_Masterlist_Updated_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+init();
+</script>
+</body>
+</html>
