@@ -481,12 +481,14 @@ let lockers = [];
 let requests = [];
 let activeApproveReqId = null;
 
+const DEFAULT_CLOUD_API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+
 function getApiUrl() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('api')) {
     localStorage.setItem('locker_cloud_api_url', params.get('api'));
   }
-  return localStorage.getItem('locker_cloud_api_url') || '';
+  return localStorage.getItem('locker_cloud_api_url') || DEFAULT_CLOUD_API_URL;
 }
 
 function buildInitialLockers() {
