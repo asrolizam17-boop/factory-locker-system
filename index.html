@@ -481,13 +481,15 @@ let lockers = [];
 let requests = [];
 let activeApproveReqId = null;
 
-const DEFAULT_CLOUD_API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbw8W7K4Hfx51xONMCdgwK5AIe83712CEW9FJsqIieKwDxcRvIGdv-Eq3IKFOE2fDus/exec';
 
 function getApiUrl() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('api')) {
     localStorage.setItem('locker_cloud_api_url', params.get('api'));
   }
+  return localStorage.getItem('locker_cloud_api_url') || DEFAULT_CLOUD_API_URL;
+}
   return localStorage.getItem('locker_cloud_api_url') || DEFAULT_CLOUD_API_URL;
 }
 
