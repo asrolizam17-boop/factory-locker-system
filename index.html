@@ -144,6 +144,24 @@
   .modal-footer { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.2rem; }
   .notice { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 0.7rem 0.9rem; font-size: 0.84rem; margin-bottom: 1rem; border-radius: 4px; }
 </style>
+<style>
+  /* Sembunyikan elemen pentadbir apabila mod pekerja (?mode=apply) aktif */
+  body.worker-mode [data-tab="requests"],
+  body.worker-mode [data-tab="directory"],
+  body.worker-mode #tab-requests,
+  body.worker-mode #tab-directory,
+  body.worker-mode .admin-only,
+  body.worker-mode #lockerModal,
+  body.worker-mode button[onclick*="approve"],
+  body.worker-mode button[onclick*="reject"],
+  body.worker-mode button[onclick*="assign"],
+  body.worker-mode button[onclick*="release"],
+  body.worker-mode button[onclick*="reset"],
+  body.worker-mode button[onclick*="export"],
+  body.worker-mode button[onclick*="sync"] {
+    display: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -913,6 +931,46 @@ function exportCSV() {
 }
 
 init();
+</script>
+<script>
+  (function () {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'apply') {
+      document.body.classList.add('worker-mode');
+
+      // Sekat fungsi pengubahan data/admin di peringkat skrip
+      const blockedFns = [
+        'approveRequest',
+        'rejectRequest',
+        'assignLocker',
+        'releaseLocker',
+        'saveLockerEdit',
+        'openLockerModal',
+        'editLocker',
+        'deleteLocker',
+        'resetData',
+        'resetAllData',
+        'importCSV'
+      ];
+      blockedFns.forEach((fnName) => {
+        if (typeof window[fnName] === 'function') {
+          window[fnName] = function () {
+            console.warn('Akses terhad: Hanya admin boleh meluluskan atau mengubah data loker.');
+            return false;
+          };
+        }
+      });
+
+      // Halang klik pada petak loker daripada membuka panel suntingan admin
+      document.addEventListener('click', function (e) {
+        const lockerCard = e.target.closest('[data-locker-id], .locker-item, .locker-box, .locker-cell');
+        if (lockerCard && !e.target.closest('form')) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      }, true);
+    }
+  })();
 </script>
 </body>
 </html>
