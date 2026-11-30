@@ -799,9 +799,17 @@ async function submitRequest(e) {
   e.target.reset();
   document.getElementById('req-join').value = new Date().toISOString().slice(0, 10);
   selectAppType('New Locker');
-  alert('Application submitted successfully! HR / Admin will review and assign your locker.');
+  showPostSubmitCard(req.empNo);
 }
-
+function showPostSubmitCard(empNo) {
+  const card = document.getElementById('postSubmitCard');
+  const empSpan = document.getElementById('submittedEmpNo');
+  if (empSpan) empSpan.textContent = empNo || '-';
+  if (card) {
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
 function renderRequests() {
   const tbody = document.getElementById('requests-tbody');
   if (requests.length === 0) {
