@@ -225,6 +225,7 @@
       </select>
     </div>
     <div class="locker-grid" id="locker-grid"></div>
+    <div id="admin-locker-map" style="max-height:340px; overflow:auto; padding:10px; margin-top:12px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc;"></div>
   </div>
 
   <!-- TAB 2: MASTER DIRECTORY TABLE -->
@@ -493,7 +494,67 @@ const OCCUPIED_SEED = [[2,"104181","MUHAMMAD FAZLEY BIN MUHAMAD SAPAAI","P5","G3
 let lockers = [];
 let requests = [];
 let activeApproveReqId = null;
+const FULL_LOCKER_BLOCKS = [
+  {"name":"Block 1 (1 – 136)","rows":[[1,null,11,17,23,29,35,41,47,53,59,65,71,77,83,89,95,101,107,113,119,125,131],[2,null,12,18,24,30,36,42,48,54,60,66,72,78,84,90,96,102,108,114,120,126,132],[3,7,13,19,25,31,37,43,49,55,61,67,73,79,85,91,97,103,109,115,121,127,133],[4,8,14,20,26,32,38,44,50,56,62,68,74,80,86,92,98,104,110,116,122,128,134],[5,9,15,21,27,33,39,45,51,57,63,69,75,81,87,93,99,105,111,117,123,129,135],[6,10,16,22,28,34,40,46,52,58,64,70,76,82,88,94,100,106,112,118,124,130,136]]},
+  {"name":"Block 2 (137 – 230)","rows":[[null,141,147,153,159,165,171,177,183,189,195,201,207,213,219,225],[null,142,148,154,160,166,172,178,184,190,196,202,208,214,220,226],[137,143,149,155,161,167,173,179,185,191,197,203,209,215,221,227],[138,144,150,156,162,168,174,180,186,192,198,204,210,216,222,228],[139,145,151,157,163,169,175,181,187,193,199,205,211,217,223,229],[140,146,152,158,164,170,176,182,188,194,200,206,212,218,224,230]]},
+  {"name":"Block 3 (231 – 296)","rows":[[null,235,null,null,null,null,null,null,null,null,null,null,null,null,null,null],[null,236,null,null,null,null,null,null,null,null,null,null,null,null,null,null],[231,237,241,245,249,253,257,261,265,269,273,277,281,285,289,293],[232,238,242,246,250,254,258,262,266,270,274,278,282,286,290,294],[233,239,243,247,251,255,259,263,267,271,275,279,283,287,291,295],[234,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296]]},
+  {"name":"Block 4 (297 – 404)","rows":[[null,301,307,313,319,325,331,337,343,349,355,361,367,373,379,385,null,395,null],[null,302,308,314,320,326,332,338,344,350,356,362,368,374,380,386,null,396,null],[297,303,309,315,321,327,333,339,345,351,357,363,369,375,381,387,391,397,401],[298,304,310,316,322,328,334,340,346,352,358,364,370,376,382,388,392,398,402],[299,305,311,317,323,329,335,341,347,353,359,365,371,377,383,389,393,399,403],[300,306,312,318,324,330,336,342,348,354,360,366,372,378,384,390,394,400,404]]},
+  {"name":"Block 5 (405 – 538)","rows":[[null,null,413,419,425,431,437,443,449,455,461,467,473,479,485,491,497,503,509,515,521,527,533],[null,null,414,420,426,432,438,444,450,456,462,468,474,480,486,492,498,504,510,516,522,528,534],[405,409,415,421,427,433,439,445,451,457,463,469,475,481,487,493,499,505,511,517,523,529,535],[406,410,416,422,428,434,440,446,452,458,464,470,476,482,488,494,500,506,512,518,524,530,536],[407,411,417,423,429,435,441,447,453,459,465,471,477,483,489,495,501,507,513,519,525,531,537],[408,412,418,424,430,436,442,448,454,460,466,472,478,484,490,496,502,508,514,520,526,532,538]]},
+  {"name":"Block 6 — Side Wing (539 – 592)","rows":[[592,591,590,589,null,null],[588,587,586,585,584,583],[582,581,580,579,578,577],[576,575,574,573,572,571],[570,569,568,567,null,null],[566,565,564,563,null,null],[562,561,560,559,558,557],[556,555,554,553,552,551],[550,549,548,547,546,545],[544,543,542,541,540,539]]}
+];
+  function renderFullLockerMap(containerId, takenSet = new Set(), options = {}) {
+  const { isAdmin = false, selectedSet = new Set(), highlightNo = '', onToggleSelect = null } = options;
+  const host = document.getElementById(containerId);
+  if (!host) return;
 
+  host.innerHTML = '';
+
+  FULL_LOCKER_BLOCKS.forEach(block => {
+    const title = document.createElement('div');
+    title.textContent = block.name;
+    title.style.cssText = 'font-weight:700; font-size:12px; color:#334155; margin:8px 0 4px;';
+    host.appendChild(title);
+
+    const cols = block.rows[0]?.length || 1;
+    const grid = document.createElement('div');
+    grid.style.cssText = `display:grid; grid-template-columns:repeat(${cols}, 34px); gap:3px;`;
+
+    block.rows.forEach(r => {
+      r.forEach(num => {
+        const cell = document.createElement('div');
+        if (num === null) {
+          cell.style.height = '24px';
+          grid.appendChild(cell);
+          return;
+        }
+        const code = String(num);
+        const isTaken = takenSet.has(code);
+        const isPicked = selectedSet.has(code);
+        const isMine = String(highlightNo) === code;
+
+        cell.textContent = code;
+        cell.style.cssText = [
+          'height:24px; display:flex; align-items:center; justify-content:center;',
+          'border-radius:4px; font-size:10px; font-weight:600; user-select:none;',
+          isPicked
+            ? 'background:#2563eb; color:#fff; border:1px solid #1d4ed8;'
+            : isTaken
+              ? 'background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;'
+              : 'background:#dcfce7; color:#166534; border:1px solid #86efac;',
+          isMine ? 'outline:2px solid #111827;' : '',
+          isAdmin && !isTaken ? 'cursor:pointer;' : 'cursor:default;'
+        ].join(' ');
+
+        if (isAdmin && !isTaken && typeof onToggleSelect === 'function') {
+          cell.addEventListener('click', () => onToggleSelect(code));
+        }
+        grid.appendChild(cell);
+      });
+    });
+
+    host.appendChild(grid);
+  });
+}
 const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbw8W7K4Hfx51xONMCdgwK5AIe83712CEW9FJsqIieKwDxcRvIGdv-Eq3IKFOE2fDus/exec';
 
 function getApiUrl() {
@@ -994,6 +1055,27 @@ init();
       }, true);
     }
   })();
+  function syncVisualLockerMap(isAdminMode = true) {
+  const takenSet = new Set(
+    (Array.isArray(lockers) ? lockers : [])
+      .filter(item => item.status === 'Occupied' || item.status === 'Spoiled')
+      .map(item => String(item.id))
+  );
+
+  renderFullLockerMap('admin-locker-map', takenSet, {
+    isAdmin: isAdminMode,
+    onToggleSelect: (code) => {
+      alert('Selected Locker: ' + code);
+    }
+  });
+}
+
+syncVisualLockerMap(true);
+```[cite: 5]
+
+---
+
+Simpan fail (`Ctrl + S`), *refresh* pelayar, dan buka tab **Visual Locker Map (1-592)** — beritahu saya bila dah nampak peta 592 loker tersebut!
 </script>
 </body>
 </html>
