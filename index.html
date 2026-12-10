@@ -812,11 +812,11 @@ async function saveLockerModal(e) {
 }
 
 function selectAppType(type) {
-  document.getElementById('card-new').classList.toggle('selected', type === 'New Locker');
-  document.getElementById('card-multi').classList.toggle('selected', type === 'Multiple Locker');
-  document.querySelector(`input[name="appType"][value="${type}"]`).checked = true;
-  document.getElementById('multi-qty-group').style.display = type === 'Multiple Locker' ? 'block' : 'none';
-}
+        const cardNew = document.getElementById('card-new');
+        if (cardNew) cardNew.classList.toggle('selected', type === 'New Locker');
+        const radio = document.querySelector(`input[name="appType"][value="${type}"]`);
+        if (radio) radio.checked = true;
+      }
 
 async function submitRequest(e) {
   e.preventDefault();
