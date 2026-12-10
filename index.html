@@ -278,25 +278,18 @@
                 <div style="font-size:0.8rem;color:var(--muted);">Single locker request for new staff or staff without a locker.</div>
               </div>
             </label>
-            <label class="radio-card" id="card-multi" onclick="selectAppType('Multiple Locker')">
-              <input type="radio" name="appType" value="Multiple Locker">
-              <div>
-                <strong>Multiple Locker</strong>
-                <div style="font-size:0.8rem;color:var(--muted);">Request for 2 or more lockers (e.g., Technicians / Shift Leaders / Team).</div>
-              </div>
-            </label>
-          </div>
-        </div>
+           </div>
+      </div>
 
-        <div class="form-group" id="multi-qty-group" style="display:none;">
-          <label for="req-qty">Number of Lockers Required *</label>
-          <input type="number" id="req-qty" min="2" max="10" value="2">
-        </div>
+      <div class="form-group">
+        <label for="req-empno">Employee Number (Emp No) <span style="font-size:0.8rem;color:var(--muted);">(Optional)</span></label>
+        <input type="text" id="req-empno" placeholder="e.g., 104250">
+      </div>
 
-        <div class="form-group">
-          <label for="req-empno">Employee Number (Emp No) *</label>
-          <input type="text" id="req-empno" required placeholder="e.g., 104250">
-        </div>
+      <div class="form-group">
+        <label for="req-id-passport">IC No. / Passport No. <span style="font-size:0.8rem;color:var(--muted);">(Optional)</span></label>
+        <input type="text" id="req-id-passport" placeholder="e.g., 900101-14-5678 or A12345678">
+      </div>
 
         <div class="form-group">
           <label for="req-name">Full Name (as per IC / Passport) *</label>
@@ -836,19 +829,20 @@ async function submitRequest(e) {
   const rawDate = document.getElementById('req-join').value;
   const formattedDate = rawDate ? rawDate.split('-').reverse().join('/') : '';
 
-  const req = {
-    id: String(Date.now()),
-    submittedAt: new Date().toLocaleDateString('en-GB'),
-    appType,
-    qty,
-    empNo: document.getElementById('req-empno').value.trim(),
-    name: document.getElementById('req-name').value.trim().toUpperCase(),
-    dept: document.getElementById('req-dept').value,
-    grade: document.getElementById('req-grade').value.trim().toUpperCase(),
-    designation: document.getElementById('req-desig').value.trim().toUpperCase(),
-    joinDate: formattedDate,
-    remarks: document.getElementById('req-remarks').value.trim()
-  };
+ const req = {
+        id: String(Date.now()),
+        submittedAt: new Date().toLocaleDateString('en-GB'),
+        appType,
+        qty,
+        empNo: document.getElementById('req-empno').value.trim(),
+        icPassport: document.getElementById('req-id-passport').value.trim().toUpperCase(),
+        name: document.getElementById('req-name').value.trim().toUpperCase(),
+        dept: document.getElementById('req-dept').value,
+        grade: document.getElementById('req-grade').value.trim().toUpperCase(),
+        designation: document.getElementById('req-desig').value.trim().toUpperCase(),
+        joinDate: formattedDate,
+        remarks: document.getElementById('req-remarks').value.trim()
+      };
 
   requests.unshift(req);
   saveLocal();
